@@ -1,116 +1,148 @@
-# Autonomous Game Studio (AGS)
+# Autonomous Game Studio
 
-**An open, reusable operating system for a human-directed, AI-operated game studio.**
+**v0.1.0-alpha · Open framework for AI-operated game development**
 
-AGS coordinates **Claude Code / Claude Desktop** and **OpenAI Codex** through shared instructions, Agent Skills, specialist role contracts, model routing, tool-selection rules, art production, automated QA, and controlled release operations.
+[Getting started](#start-here) · [Model routing](studio/MODEL_ROUTING.md) · [Asset tools](studio/TOOL_SELECTION.md) · [Documentation](docs/) · [Feedback](https://github.com/0xDuraku/autonomous-game-studio/issues)
 
-- **Human:** Product Owner, creative director, final human QA, production/release approver.
-- **AI studio:** planning, game design, architecture, implementation, asset pipeline coordination, testing, debugging, documentation, preview preparation.
-- **Shared source of truth:** Linear for tasks (or the project's chosen tracker), GitHub for code/reviews/CI, and each service for its own runtime state.
+A reusable game-development studio for solo developers. You lead the product; AI agents coordinate planning, game design, coding, asset production, testing, and release preparation.
 
-> AGS is a framework, not an always-on agent and not a promise of zero-cost autonomy. Agents run when invoked by a host session or an explicitly configured automation runner. External services, model APIs, asset generators and CI runners require their own authentication, permissions, quotas and sometimes payment.
+AGS brings **Claude Code** and **OpenAI Codex** together under one workflow, with specialist agents, task-based model selection, dedicated creative tools, and human approval at the points that matter.
 
-## Quick start
+## Start here
 
-1. Read [AGS Constitution](AGS.md) and [Operating Model](docs/OPERATING_MODEL.md).
-2. Install the shared Skill from `.agents/skills/autonomous-game-studio/SKILL.md`.
-3. Copy [project AGENTS template](templates/AGENTS.project.template.md) into each game repository as `AGENTS.md`.
-4. Follow [Model Routing](studio/MODEL_ROUTING.md) for Claude and Codex, plus [Codex-specific model/subagent setup](docs/CODEX_ROUTING_AND_SUBAGENTS.md).
-5. Follow [Tool Selection](studio/TOOL_SELECTION.md) before choosing sprite, animation, tileset, UI, audio or testing tools.
-6. Connect GitHub, Linear, Supabase and Vercel independently in each host. See [Integrations](docs/INTEGRATIONS.md).
-7. Run [Bootstrap Prompt](prompts/BOOTSTRAP.md) in the game repository. Review the read-only audit before approving modifications.
+This repository is the studio blueprint, not a game project. Add its instructions and Skill to the repository of the game you want to build.
 
-## Claude + Codex: workload routing
+### Claude Code
 
-AGS does not send every task to the biggest model. The router classifies work by risk, complexity, ambiguity, need for visual/computer use, measured quality, cost and availability.
+1. Make `.claude/skills/autonomous-game-studio/SKILL.md` and `.claude/agents/` available in your game repository.
+2. Open the game repository in Claude Code.
+3. Run `/autonomous-game-studio` or ask Claude to follow the Skill's bootstrap procedure.
 
-| Workload | Default owner | Typical task |
+### OpenAI Codex
+
+1. Copy `AGENTS.md`, `.agents/skills/autonomous-game-studio/`, and `.codex/` into your game repository.
+2. Open the game repository in Codex.
+3. Codex reads `AGENTS.md`, discovers the Skill, and loads project agents from `.codex/agents/*.toml`.
+4. Start with the prompt in [BOOTSTRAP.md](prompts/BOOTSTRAP.md).
+
+Connect GitHub, Linear, Supabase, and Vercel separately in each host. A connection in one app does not transfer to another.
+
+## How the studio works
+
+| Role | Responsibility |
+|---|---|
+| **You — Product Owner** | Vision, scope, priorities, creative direction, human QA, and release approval |
+| **Studio Director / Producer** | Roadmap, sprint planning, dependencies, task ownership, and progress |
+| **Game Designer** | Mechanics, progression, balancing, player flow, and feedback |
+| **Technical Architect** | Engine architecture, systems, data flow, performance, and technical decisions |
+| **Pixel / Environment Artist** | Sprite briefs, animation, tilesets, visual consistency, and asset integration |
+| **UI/UX Designer** | Menus, HUD, inventory, dialogue, usability, and accessibility |
+| **Game Developer** | Gameplay systems, frontend, backend, tools, and integrations |
+| **QA Engineer** | Unit, integration, browser, and gameplay automation |
+| **Security / Release Reviewer** | Authentication, secrets, database access, CI, and release risks |
+
+Every task has one accountable owner. Claude and Codex can review each other's work, but they must not edit the same files concurrently.
+
+## Model routing
+
+AGS assigns work by complexity instead of sending every task to the largest model.
+
+| Work | Claude Code | Codex |
 |---|---|---|
-| Complex product/technical trade-offs | Claude Opus or Codex GPT-6.2 Astra | Architecture, major systems, hard debugging, cross-service review |
-| Routine implementation | Claude Sonnet or Codex GPT-6.2 Sol | Features, refactors, tests, game logic, UI integration |
-| Repeated long-running code work | Codex GPT-6.1 Sol or GPT-6.2 Sol | Maintenance, routine multi-file tasks, test-driven iterations |
-| Screenshot/UI/asset inspection and computer use | Codex GPT-6.1 Terra (when available) | Inspect sprite sheets, compare screenshots, operate visual tools |
-| Small high-volume chores | Codex GPT-6 Luna or Claude Haiku (when available) | Extraction, classification, small edits, triage, summaries |
-| Actual sprite/tileset/audio creation | Dedicated asset tool/editor | PixelLab (if API entitlement exists), Pixelorama, Tiled/LDtk, audio editor |
-| Deterministic checks | Scripts and CI, no LLM | Format, lint, typecheck, build, unit tests, Playwright, asset validation |
-| Fun, feel, pacing, art coherence, release decision | Human Product Owner | Final subjective game QA and approval |
+| Architecture, hard debugging, cross-system decisions | **Opus** | **GPT-6.2 Astra** |
+| Main implementation, features, refactoring, tests | **Sonnet** | **GPT-6.2 Sol** |
+| Repeated or long-running coding | **Sonnet** | **GPT-6.1 Sol** |
+| Visual inspection and computer use | Vision-capable agent/tool | **GPT-6.1 Terra** |
+| Small, clear, repetitive tasks | **Haiku** | **GPT-6 Luna** |
+| Deterministic checks | Scripts and CI — no LLM | Scripts and CI — no LLM |
 
-### Codex models shown in the supplied model picker
+Claude uses the model aliases configured in its agent files: `opus`, `sonnet`, and `haiku`; `fable` is reserved for unusually demanding work when available.
 
-The supplied screenshot shows **GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Terra, GPT-6.1 Sol, GPT-6 Astra, GPT-6 Sol, GPT-6 Luna, GPT-5.6 Luna**, and **Default**.
+Codex custom agents have actual per-agent model settings in `.codex/agents/*.toml`:
 
-Recommended routing follows the current OpenAI model guide:
+- **GPT-6.2 Astra** — complex engineering, architecture, and deep review.
+- **GPT-6.2 Sol** — everyday coding and multi-step implementation.
+- **GPT-6.1 Sol** — repeated, long-running coding when available.
+- **GPT-6.1 Terra** — visual reasoning and computer use.
+- **GPT-6 Luna** — focused, repeatable, high-volume tasks.
+- **GPT-6 Astra / GPT-6 Sol** — fallbacks when available.
+- **GPT-5.6 Luna** — legacy option only if it remains in your model picker.
 
-| Model | AGS assignment |
+The model picker and plan determine availability. Model settings in Codex subagent TOML files control delegated agents; they do not silently change the parent session's model. See [Model Routing](studio/MODEL_ROUTING.md) and [Codex Subagents](docs/CODEX_ROUTING_AND_SUBAGENTS.md).
+
+## Asset workshop
+
+AI models coordinate the pipeline; specialized tools create and edit the assets.
+
+| Job | Suggested tools |
 |---|---|
-| **GPT-6.2 Astra** | Hardest engineering and analysis: trace bugs across services, plan cross-system changes, challenge architecture, independent deep review. |
-| **GPT-6.2 Sol** | Everyday coding and multi-step implementation: features, bug fixes, refactors, tests and technical plans. Usually the default Codex worker. |
-| **GPT-6.1 Sol** | Repeated/long-running coding when available and cost/quality evaluation supports it. |
-| **GPT-6.1 Terra** | Visual reasoning and computer use: screenshots, desktop workflows, visual inspection, narrow UI fixes. |
-| **GPT-6 Astra / GPT-6 Sol** | Fallback model choices when currently available; select by task and measured quality. |
-| **GPT-6 Luna** | Small, clear, high-volume repeatable tasks such as extraction, triage and focused edits. |
-| **GPT-5.6 Luna** | Legacy/fallback only if it remains selectable; prefer the current supported Luna family. |
-| **Default** | Host-managed selection. Record the actual selected model if the host exposes it. |
+| Pixel character and sprite generation | PixelLab, if the required API access and license are available |
+| Pixel cleanup and animation frames | Pixelorama or Aseprite |
+| Tilesets and level maps | Tiled or LDtk |
+| UI wireframes and design references | Penpot or Figma |
+| Complex responsive game UI | HTML/CSS/TypeScript |
+| Game-world rendering | The project's existing engine |
+| Sound editing and loops | Audacity or a licensed DAW |
+| Automated visual/gameplay checks | Playwright and engine-native test tools |
 
-Do not infer model capabilities from names alone. Availability depends on the account, plan, client and workspace. Model IDs and CLI support change. Check the live Codex picker and current documentation before scripting model selection.
+Every asset needs a brief, dimensions, palette/style rules, source and license record, validation, and human visual review. Check API access, price, usage limits, and commercial rights before generating assets in bulk. See [Asset Pipeline](studio/ASSET_PIPELINE.md) and [Tool Selection](studio/TOOL_SELECTION.md).
 
-### Claude Code routing
+## Development cycle
 
-| Model class | AGS assignment |
+1. **Plan** — turn the product goal into epics, stories, acceptance criteria, and a sprint.
+2. **Design** — define gameplay, UX, architecture, art direction, and technical risks.
+3. **Build** — assign one owner, create a feature branch, and implement in small steps.
+4. **Verify** — run formatting, lint, type checks, builds, unit tests, integration tests, and browser/gameplay automation.
+5. **Review** — use a second agent for independent review on complex or high-risk work.
+6. **Preview** — deploy to a safe preview or staging environment.
+7. **Human QA** — you judge fun, pacing, control feel, art, readability, and overall quality.
+8. **Release** — production deployment and publishing require your explicit approval.
+
+Suggested task states: **Backlog → Ready → In Progress → Review → QA → Done**. Use **Blocked** with a clear reason when work cannot safely continue.
+
+## Integrations
+
+| Service | Purpose |
 |---|---|
-| **Opus** | Complex architecture, difficult debugging, large cross-cutting refactors, high-impact reasoning/review. Use selectively because usage is higher. |
-| **Sonnet** | Most coding, feature implementation, ordinary refactors, tests, docs and high-volume specialist agents. |
-| **Haiku** | Quick lookups, classification, extraction and simple repeatable edits, when available. |
-| **Fable / highest reasoning tier** | The hardest long-horizon reasoning if available and evaluation shows Opus is insufficient; not for routine work. |
+| GitHub | Source code, branches, pull requests, reviews, and CI |
+| Linear | Product backlog, sprint planning, task status, and acceptance criteria |
+| Supabase | Database, authentication, storage, and backend functions |
+| Vercel | Preview deployments and production hosting |
+| MCP | Gives an active agent access to external tools |
+| GitHub Actions | Runs deterministic CI and explicitly configured event-driven jobs |
 
-The current Claude Code guidance describes Sonnet as the choice for most coding, Opus for harder architecture/debugging/refactors, and Haiku for simple high-volume tasks. Exact model IDs and account availability change; use `/model` in Claude Code as the source of truth.
-
-### Complexity levels
-
-- **L0 — deterministic:** format, lint, typecheck, build, asset checks, migration diff. No model needed.
-- **L1 — bounded:** isolated component, small bug, simple test or documentation. Sonnet / GPT-6 Luna / Haiku.
-- **L2 — multi-file:** gameplay feature, inventory, save/load, menu flow or medium refactor. Sonnet / GPT-6.2 Sol / GPT-6.1 Sol.
-- **L3 — cross-system/high-risk:** auth, economy, multiplayer, architecture, persistence migration, security or hard debugging. Opus / GPT-6.2 Astra, with independent review by the other host and explicit human approval for production risk.
-- **V — visual/computer use:** GPT-6.1 Terra when available, or another vision-capable host. Use actual art tools for asset generation.
-
-### Collaboration rules
-
-- One task has one accountable implementer and one owned branch.
-- Never let Claude and Codex edit the same files concurrently.
-- For L3 work, one host implements and the other performs independent review.
-- Transfer context through task links, PRs, design docs, changed-file lists and test evidence — not hidden chat memory.
-- Log host, actual model, effort setting (when visible), complexity level and reason for routing.
-- Choose the lowest-cost model that reliably meets acceptance criteria; escalate only when the task requires it.
+MCP is tool access, not a background worker. Scheduled or event-triggered agent work needs a runner, its own credentials, logging, and spending limits. See [Integrations](docs/INTEGRATIONS.md) and [Operating Model](docs/OPERATING_MODEL.md).
 
 ## Repository map
 
-- `AGS.md` — studio constitution and human approval boundaries.
-- `AGENTS.md` — repo-level entry point for compatible coding agents.
-- `.agents/skills/` — shared Agent Skill.
-- `.claude/agents/` — Claude specialist profiles.
-- `.codex/agents/` — Codex role contracts/adaptation notes.
-- `studio/` — model routing, tool selection, agent roles, engineering, assets and QA.
-- `docs/` — integrations, security, operating cadence and operating model.
-- `prompts/` — bootstrap and feature task prompts.
-- `templates/` — project onboarding templates.
-- `.github/workflows/` — example CI workflow; adapt it to the actual game's scripts and package manager.
+| Path | Contents |
+|---|---|
+| `AGS.md` | Studio principles and approval boundaries |
+| `AGENTS.md` | Persistent project instructions |
+| `.claude/skills/` | Claude Code Skill |
+| `.claude/agents/` | Claude specialist agents and model assignments |
+| `.agents/skills/` | Shared Agent Skill for Codex |
+| `.codex/config.toml` | Codex subagent defaults and concurrency |
+| `.codex/agents/` | Codex specialist agents with per-agent models |
+| `studio/` | Model routing, roles, tools, asset and QA standards |
+| `docs/` | Integrations, security, operations, and Codex setup |
+| `prompts/` | Bootstrap and feature-task prompts |
+| `templates/` | Game project onboarding templates |
+| `.github/workflows/` | AGS repository validation |
 
-## Human approval required
+## Limits and safety
 
-Production deployment/promotion; marketplace/app-store publishing; purchases, subscriptions or paid API usage beyond an approved budget; enabling payments, ads or other monetization; destructive production database operations; credential rotation; broad permission changes; and public announcements.
+- AGS does not make Claude or Codex run continuously. A host session or configured automation runner must invoke the work.
+- MCP connections, API keys, model access, asset-generation APIs, and hosting credentials must be configured separately.
+- A chat subscription does not imply unlimited API usage or third-party tool credits.
+- Do not expose Supabase service-role keys or provider secrets in client code.
+- Production deployment, purchases, paid usage beyond the approved budget, destructive production database operations, monetization, and publishing require explicit human approval.
+- Automated QA cannot judge whether a game is genuinely fun or emotionally right. Human QA remains essential.
 
-## Costs and licensing
+## Feedback
 
-Verify API access, plan entitlement, quotas, prices, license, attribution and commercial-use rights before relying on any external tool. A website feature does not prove API access exists. A chat subscription does not automatically provide unlimited API usage, CI agent runs or third-party credits. Never commit credentials or private keys.
-
-## References for model routing
-
-- OpenAI model guide: https://learn.chatgpt.com/docs/models
-- OpenAI model selection: https://developers.openai.com/api/docs/guides/model-selection
-- OpenAI ChatGPT Work and Codex: https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex
-- Anthropic Claude model overview: https://platform.claude.com/docs/en/models/overview
-- Claude Code model usage and limits: https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code
+Found a problem or have an improvement? [Open an issue](https://github.com/0xDuraku/autonomous-game-studio/issues). Include the host (Claude Code or Codex), relevant model, operating system, and the exact error or steps to reproduce. Never include API keys or other secrets.
 
 ## License
 
-The AGS framework files are MIT-licensed. That license does not grant rights to third-party models, tools, fonts, audio, generated assets or game content.
+The AGS framework is MIT-licensed. This does not grant rights to third-party models, tools, fonts, sounds, generated assets, or game content.

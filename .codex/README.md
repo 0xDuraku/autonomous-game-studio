@@ -1,34 +1,15 @@
-# Codex Setup and Model Routing
+# Codex Setup
 
-Codex project instructions are provided by the game repository's `AGENTS.md`. The shared AGS Skill lives at `.agents/skills/autonomous-game-studio/SKILL.md`.
+AGS configures actual Codex project custom agents using TOML files under `.codex/agents/`.
 
-## First-time setup
-1. Open the **game repository** in Codex (not only this AGS policy repository).
-2. Put `AGENTS.md` at the game repository root using `templates/AGENTS.project.template.md` as a starting point.
-3. Make the AGS Skill available from `.agents/skills/autonomous-game-studio/` according to the current Codex client documentation.
-4. Connect MCP tools independently inside Codex. Claude's OAuth sessions and MCP connections do not transfer.
-5. Open `studio/MODEL_ROUTING.md` and `docs/CODEX_ROUTING_AND_SUBAGENTS.md` before delegating work.
+1. Copy `AGENTS.md`, `.agents/skills/autonomous-game-studio/`, and `.codex/` into the game repository.
+2. Open that repository in Codex.
+3. Codex loads project instructions from `AGENTS.md`, Skills from `.agents/skills/`, project defaults from `.codex/config.toml`, and project custom agents from `.codex/agents/*.toml`.
+4. Select the parent model in the Codex picker. The project config sets a default for spawned agents; each TOML agent can override it.
+5. Connect MCP servers independently in Codex. Claude sessions and OAuth connections do not transfer.
 
-## Recommended model assignment
+Default subagent model: GPT-6.2 Sol, medium reasoning. Maximum concurrent subagent threads: 3.
 
-- **GPT-6.2 Astra:** coordinator/architect for hard cross-system work, complex debugging and deep review.
-- **GPT-6.2 Sol:** everyday implementation worker for features, code fixes, tests and refactors. Prefer as the default Codex coding route.
-- **GPT-6.1 Sol:** alternative for repeated or long-running coding when available and measured quality/cost is favorable.
-- **GPT-6.1 Terra:** visual reasoning and computer-use tasks such as screenshot inspection and operating visual tools.
-- **GPT-6 Luna:** small, high-volume, well-specified tasks such as extraction, triage and focused edits.
-- **GPT-6 Astra / GPT-6 Sol:** fallbacks when available.
-- **GPT-5.6 Luna:** legacy fallback only if still selectable.
+See `studio/MODEL_ROUTING.md` and `docs/CODEX_ROUTING_AND_SUBAGENTS.md` for the task routing policy and safety rules. TOML agent settings do not automatically change the parent session's model.
 
-Use the current picker as authority. Model IDs, client support and quota/credit costs change. Do not use API identifiers as if they were guaranteed to be accepted by every desktop build.
-
-## Delegation
-
-When the current Codex runtime supports subagents, use them only for bounded, independent work:
-- assign GPT-6.2 Sol to routine implementation/test tasks;
-- assign GPT-6.2 Astra to architecture/security or migration review;
-- assign GPT-6.1 Terra to visual inspection if supported;
-- cap concurrency to a small number (start at 2–3), then measure cost and benefit.
-
-OpenAI's Agents API documents explicit per-subagent model instructions and a concurrency cap, but that API configuration is distinct from the desktop Codex model picker. Do not assume API multi-agent settings automatically configure the desktop app. If native subagents are unavailable, run separate Codex tasks sequentially and hand off via PR/task context.
-
-Do not parallelize dependent steps or tasks that write to the same files. One task has one accountable implementer. The second host/model can review the PR without editing the implementation branch.
+Codex agent files are executable configuration, not sample Markdown role descriptions. Validate them with `python scripts/validate_framework.py`.

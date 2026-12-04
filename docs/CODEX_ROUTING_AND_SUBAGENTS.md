@@ -1,68 +1,84 @@
-# Codex Model Routing and Subagents
+# Codex Model Routing and Custom Agents
 
-This document separates three things that are easy to confuse: the Codex desktop model picker, Codex CLI model selection, and programmatic multi-agent orchestration via OpenAI's Agents/Responses APIs.
+Codex supports project-level custom agents. AGS uses this feature directly rather than treating Markdown role descriptions as executable configuration.
 
-## Model routing by work
+## Where the configuration lives
 
-| Model | Assign to | Do not waste it on |
-|---|---|---|
-| GPT-6.2 Astra | Difficult engineering, cross-service bugs, complex architecture, migration/security review | Trivial edits |
-| GPT-6.2 Sol | Default everyday coding, feature implementation, test-driven bug fixes, multi-step repository work | Simple extraction if Luna is available |
-| GPT-6.1 Sol | Repeated/long-running coding and work across apps/docs when availability and measured cost-quality are favorable | High-risk security decisions without review |
-| GPT-6.1 Terra | Screenshots, visual understanding, computer-use and narrow UI/visual inspection | Large code refactors |
-| GPT-6 Astra | Reasoning fallback if current and available | Routine chores |
-| GPT-6 Sol | General coding fallback if current and available | Hardest cross-system tasks when Astra is available |
-| GPT-6 Luna | Small, high-volume repeatable work: extraction, triage, classification, narrow edits | Architecture and ambiguous feature work |
-| GPT-5.6 Luna | Legacy fallback only when still selectable | New default configuration |
+- `.codex/config.toml` sets multi-agent defaults and a concurrency cap.
+- `.codex/agents/*.toml` defines each project-scoped custom agent.
+- Each TOML file must include `name`, `description`, and `developer_instructions`.
+- Optional `model` and `model_reasoning_effort` fields set that agent's model and effort.
+- Codex reads project-level instructions from `AGENTS.md`.
+- The shared Skill is in `.agents/skills/autonomous-game-studio/`.
 
-For each task choose the lowest-cost option that reliably passes the task's acceptance criteria. OpenAI recommends GPT-6.2 Astra for demanding work, GPT-6.2 Sol for everyday coding, GPT-6.1 Terra for visual reasoning/computer use, and GPT-6 Luna for focused repeatable tasks. GPT-6.1 Sol is positioned for repeated, long-running work with performance close to GPT-6 Astra at lower cost. Exact availability and credit consumption depend on the account, client and workspace.
+These are the documented Codex configuration files, not merely example prompts.
+
+## AGS agent assignments
+
+| Agent | Model | Reasoning | Scope |
+|---|---|---|---|
+| architect | GPT-6.2 Astra | High | Architecture and cross-system decisions |
+| implementer | GPT-6.2 Sol | Medium | Feature implementation and fixes |
+| reviewer | GPT-6.2 Astra | High | Independent review and complex defects |
+| visual-inspector | GPT-6.1 Terra | Medium | Screenshots, sprites, visual QA |
+| triage | GPT-6 Luna | Low | Issue/log classification and extraction |
+| game-designer | GPT-6.2 Sol | Medium | Mechanics, progression, balancing |
+| qa-engineer | GPT-6.2 Sol | Medium | Test strategy and defect reproduction |
+| security-reviewer | GPT-6.2 Astra | High | Auth, secrets, RLS, CI and release risk |
+
+A configured model is a default for that agent. An explicit model passed when spawning it can take precedence. The child agent inherits the parent session's permissions, provider, and MCP servers; the TOML cannot grant itself broader permissions.
 
 ## In Codex Desktop
 
-- The model picker selection applies to the current Codex interaction/session as provided by the client.
-- Use the table above to select the model before assigning a task.
-- AGS role files are instructions and routing guidance. They do **not** force the desktop model picker to switch models automatically unless the installed Codex runtime explicitly supports that behavior.
-- If a task needs a different model, switch via the model picker or open a separate task/session with the appropriate model. Hand off using the GitHub PR/task, not hidden context.
+1. Open the game repository.
+2. Confirm its root `AGENTS.md`, `.codex/config.toml`, and `.codex/agents/` are present.
+3. Choose the parent model in the Codex model picker. Recommended default: GPT-6.2 Sol.
+4. Ask Codex to delegate independent tasks to named agents, for example: “Use architect to outline the system change, implementer to make the approved change, and reviewer to inspect the final diff.”
+5. For high-risk work, use GPT-6.2 Astra as the parent or reviewer.
+
+The custom agent TOMLs select each subagent's model; they do not automatically change the model selected for the parent conversation.
 
 ## In Codex CLI
 
-For recent Codex CLI versions, select a model with `--model` or `-m`. Examples:
+The same project-level agent files are used by supported Codex CLI versions. The selected model can be set with `-m`:
 
 ```bash
-codex --model gpt-6.2-sol
-codex --model gpt-6.2-astra
-codex --model gpt-6.1-terra
-codex --model gpt-6.1-sol
-codex --model gpt-6-luna
+codex -m gpt-6.2-sol
+codex -m gpt-6.2-astra
+codex -m gpt-6.1-terra
 ```
 
-The GPT-6.2 Astra/Sol models require a sufficiently recent Codex CLI version (OpenAI currently documents 0.166.0 or later). Confirm the current minimum version and available IDs in the official docs before automation.
+Check the installed Codex version and the current model catalog before scripting model IDs. GPT-6.2 models require a recent Codex CLI; see the official help page.
 
-## Multi-agent / subagent use
+## Concurrency and efficiency
 
-Use subagents only when the task can be split into independent, bounded workstreams (for example, separate codebase exploration, isolated modules, independent test suites, or a second review). Avoid them for dependent chains, tiny tasks, and shared-file writes. Parallel agents can increase usage.
+AGS starts with a maximum of **3 concurrent subagent threads**. Raise this only when tasks are independent and the usage benefit is worth the extra model/tool work.
 
-For the OpenAI Agents API multi-agent runtime:
-- Set the root agent's model in the session configuration.
-- Request a subagent model explicitly in the root agent's instructions, e.g. use `gpt-6.2-sol` for implementation subagents and `gpt-6.2-astra` for migration/security reviewers.
-- Start with a small concurrency cap (2–3) and measure quality, latency and cost.
-- Model names in instructions guide routing; they are not a guaranteed allowlist or enforcement mechanism. Use supported project models and validate the actual model in traces.
+Good parallel work:
+- read-only architecture exploration in separate parts of the codebase;
+- independent review areas (security, test gaps, maintainability);
+- isolated tasks with explicit file ownership.
 
-**Important:** Agents API / Responses API multi-agent configuration is not the same thing as choosing a model in the Codex desktop picker. Do not assume API settings automatically configure desktop sessions. If the current desktop runtime has no per-subagent model controls, route by separate Codex sessions/tasks and explicit handoffs.
+Do not parallelize:
+- dependent steps;
+- multiple writers editing the same files;
+- small tasks whose coordination costs more than doing them directly.
 
-## Practical AGS pattern
+## Example delegation prompt
 
-1. Producer classifies task L0/L1/L2/L3/V using `studio/MODEL_ROUTING.md`.
-2. L0 uses deterministic tools only.
-3. L1–L2 uses GPT-6.2 Sol or GPT-6.1 Sol, or Claude Sonnet.
-4. L3 uses GPT-6.2 Astra or Claude Opus for planning/implementation; the other host performs an independent review.
-5. Visual inspection uses GPT-6.1 Terra if selectable; actual sprite generation uses an approved pixel-art tool.
-6. The task owner records model, reasoning effort (if visible), exact tests, and cost impact.
+```text
+Classify this task using studio/MODEL_ROUTING.md.
+Use only the smallest set of agents needed.
+Have architect inspect and propose a plan first.
+After I approve the plan, assign implementer to one branch.
+Then have reviewer inspect the diff without editing the implementer's files.
+Run automated tests and report exact evidence.
+Do not touch production or paid services.
+```
 
-## References
+## Official references
 
 - Models: https://learn.chatgpt.com/docs/models
-- Model selection: https://developers.openai.com/api/docs/guides/model-selection
-- Codex help: https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex
-- Agents API multi-agent: https://developers.openai.com/api/docs/guides/agents-api/multi-agent
-- Responses API multi-agent: https://developers.openai.com/api/docs/guides/responses-multi-agent
+- Codex custom subagents: https://learn.chatgpt.com/docs/agent-configuration/subagents
+- Codex project instructions: https://learn.chatgpt.com/docs/agent-configuration/agents-md
+- Codex configuration reference: https://learn.chatgpt.com/docs/config-file/config-reference

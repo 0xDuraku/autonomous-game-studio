@@ -1,30 +1,30 @@
 # Integrations
 
-Each host must authenticate independently. A GitHub/Linear/Supabase/Vercel connection in ChatGPT does not automatically transfer into Claude or Codex.
+Each coding host must authenticate independently. A GitHub, Linear, Supabase, or Vercel connection in ChatGPT does not automatically transfer to Claude Code or Codex.
 
 ## GitHub
-Use least-privilege access, feature branches, PRs and protected default branch. Store CI credentials in GitHub Actions secrets/environments. Never commit PATs or private keys.
+Use least-privilege access, feature branches, pull requests, and a protected default branch. Store CI credentials in GitHub Actions secrets/environments. Never commit PATs or private keys.
 
 ## Linear
-Use Linear as task source of truth when connected. Statuses: Backlog → Ready → In Progress → Review → QA → Done; Blocked with explanation. Each task needs outcome, acceptance criteria, dependency, priority and test plan.
+Use Linear as the task source of truth when connected. Suggested statuses: Backlog → Ready → In Progress → Review → QA → Done; use Blocked with an explanation. Each task needs an outcome, acceptance criteria, dependencies, priority, and test plan.
 
 ## Supabase
-Separate development/staging and production projects. Store migrations in version control. Apply RLS to client-accessible tables. Prefer project-scoped and read-only access for audits. Keep service-role keys server-side only. No routine agents receive destructive production privileges.
+Use separate development/staging and production projects. Keep migrations in version control. Apply RLS to client-accessible tables. Prefer project-scoped and read-only access for audits. Keep service-role keys server-side and out of routine agent permissions.
 
 ## Vercel
-Connect repository and configure framework, build command, output directory, environment variables and SPA routing. Use Preview deployments for PRs. Protect Production environment and require human approval before promotion.
+Connect the game repository and configure its actual framework, build command, output directory, environment variables, and SPA routing. Use Preview deployments for PRs. Protect Production and require human approval before promotion.
 
 ## Claude Code MCP examples
-Verify current official provider docs before use:
+Verify current provider docs and authenticate within Claude Code:
 ```bash
 claude mcp add --transport http linear https://mcp.linear.app/mcp
 claude mcp add --transport http vercel https://mcp.vercel.com
 claude mcp add --transport http supabase https://mcp.supabase.com/mcp
 ```
-GitHub may use the supported GitHub app/MCP integration. Do not put secrets in tracked `.mcp.json`.
+Configure GitHub using the supported integration/MCP. Never put tokens in tracked `.mcp.json` files.
 
 ## Codex
-Use project `AGENTS.md` and install the shared Skill in `.agents/skills/`. Configure each MCP using the current Codex app/CLI documentation. Codex does not inherit Claude's OAuth session or local tool permissions.
+Configure MCP servers in Codex settings or its supported `config.toml` format. Codex does not inherit Claude's local OAuth session. Follow the provider's current setup guide.
 
 ## Automation reality
-MCP exposes tools to an active agent; it does not keep Claude or Codex running. Use GitHub Actions, webhooks or a scheduler for event-driven jobs, with their own credentials, cost controls and permission boundaries.
+MCP exposes tools to an active agent; it does not keep Claude or Codex running. Use GitHub Actions, webhooks, or a scheduler for event-driven work, with their own credentials, spending limits, logs, and stop conditions.

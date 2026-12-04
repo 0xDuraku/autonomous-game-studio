@@ -1,17 +1,16 @@
-# AGENTS.md — AGS repository instructions
+# AGENTS.md — Autonomous Game Studio
 
-Read `README.md`, `AGS.md`, and `.agents/skills/autonomous-game-studio/SKILL.md` before substantial work.
+Read `AGS.md`, `README.md`, and `.agents/skills/autonomous-game-studio/SKILL.md` before changing this framework.
 
-## Working rules
-- This repository defines reusable studio policies. Do not confuse it with an individual game's source repository.
-- Keep Claude and Codex aligned through shared policies in `studio/`.
-- Use `studio/MODEL_ROUTING.md` for host/model selection; do not hard-code a model name into shared role logic.
-- Keep host-specific instructions in `.claude/` and `.codex/`; shared role contracts belong in `studio/AGENT_ROLES.md`.
-- When changing model guidance, verify current official vendor documentation and retain dated/source links.
-- Do not claim a tool is connected just because it is documented.
-- Keep API keys, personal tokens and secrets out of this repository.
-- Use small commits and PRs for meaningful policy changes.
-- Update README and the relevant docs when changing paths, responsibilities, model routes or safety rules.
+## Repository rules
+- Keep shared studio policy in `studio/` and host-specific configuration in `.claude/` or `.codex/`.
+- Keep Claude Code agent definitions in `.claude/agents/*.md` with YAML frontmatter.
+- Keep Codex custom agent definitions in `.codex/agents/*.toml`; validate them with `tomllib`.
+- Keep the Claude and Codex Skill copies in sync.
+- Verify current official vendor documentation before changing model IDs, agent schemas, or tool integration instructions.
+- Never claim a tool, API, MCP connection, or automation is active unless verified.
+- Never commit credentials, tokens, or private user data.
+- Prefer one atomic commit for a coordinated framework change. Avoid one commit per file when updating a group of related files.
+- Update README and the relevant docs whenever behavior, paths, models, or configuration changes.
 
-## Project-specific facts
-This is a public, reusable framework repository. Examples and templates must not contain private project credentials or user data.
+This is a public framework repository, not a game project. Keep examples generic and safe for public release.

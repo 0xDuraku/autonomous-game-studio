@@ -1,71 +1,65 @@
-# Model Routing — Claude + Codex
+# Model Routing
 
-This policy is deliberately task-based. Model names and availability change; the active host model picker and official vendor docs are authoritative. Never infer a model's capability from its name alone.
+AGS routes tasks by complexity, not by habit. Use the smallest capable model that meets the acceptance criteria, and escalate only when evidence shows the task needs more reasoning.
 
-## 1. Claude Code routing
+## Claude Code
 
-| Model class | Assign | Avoid |
+| Model | Assign | Examples |
 |---|---|---|
-| **Opus** (use latest account-supported Opus; current docs identify Opus 5.5) | Architecture, difficult debugging, large cross-cutting refactors, ambiguous multi-step tasks, design trade-offs, final reasoning review | Routine CRUD, small edits, mechanical transformations |
-| **Sonnet** (use latest account-supported Sonnet; current docs identify Sonnet 5.5) | Most coding, feature implementation, unit/integration tests, ordinary refactors, docs, bounded game design, frequent subagents | Deep unresolved cross-system problems when Sonnet has already exhausted context and tests |
-| **Haiku** (when available) | Quick lookup, classification, extraction, simple edits, repeated low-risk tasks | Architecture and high-risk security decisions |
-| **Fable / higher-reasoning tier** (when available) | Hardest long-horizon reasoning when Opus at high effort is insufficient | Routine tasks; use only when the quality uplift justifies its higher usage |
+| **Opus** | Highest-complexity reasoning | Architecture, difficult debugging, cross-system changes, economy/multiplayer/security design |
+| **Sonnet** | Default implementation model | Features, game logic, refactoring, tests, docs, bounded game design |
+| **Haiku** | Small and repetitive work | Extraction, triage, simple edits, quick lookups |
+| **Fable** | Exceptional long-horizon reasoning, only when available and justified | Hard unresolved design or reasoning work that warrants a premium model |
 
-Practical pattern: Opus plans/reviews high-risk work; Sonnet implements and tests the bounded plan; Haiku handles simple high-volume chores. Switch upward only when the problem warrants it. Exact account availability: run `/model` in Claude Code and inspect current selection with `/status`.
+Claude agent files use model aliases such as `opus`, `sonnet`, `haiku`, or `fable`. Aliases resolve to the newest model family version available to the account and organization policy. Avoid hardcoding dated model IDs unless a project has a specific compatibility requirement.
 
-## 2. Codex routing — models visible in the supplied picker
+## OpenAI Codex
 
-OpenAI's current model guide recommends GPT-6.2 Astra for demanding engineering and complex work; GPT-6.2 Sol for everyday coding and multi-step work; GPT-6.1 Terra for visual reasoning/computer use; and GPT-6 Luna for frequent, bounded tasks. Reasoning effort increases work depth, time, and token usage. These are product recommendations, not a guarantee that every workspace has every model.
-
-| Codex model | Default assignment | Example AGS tasks |
+| Model | Assign | Examples |
 |---|---|---|
-| **GPT-6.2 Astra** | High-complexity reasoning and engineering | Trace bugs across frontend/backend, complex architecture critique, risky refactor plan, independent deep review |
-| **GPT-6.2 Sol** | Primary everyday coding and multi-step implementation | Implement features, write tests, fix bugs, refactor modules, draft technical plans |
-| **GPT-6.1 Sol** | Efficient repeated coding/long-running work when available | Routine implementation, tests, docs, recurring repo work |
-| **GPT-6.1 Terra** | Visual understanding and computer-use work | Inspect sprite sheet/screenshots, navigate desktop tools, compare UI screenshots, narrow UI fixes |
-| **GPT-6 Astra** | Strong reasoning fallback when 6.2 Astra is unavailable | Complex review/analysis after checking current picker |
-| **GPT-6 Sol** | General coding fallback | Bounded coding or maintenance work |
-| **GPT-6 Luna** | High-volume, focused, repeatable work | Small edits, extraction, classification, issue triage, narrow coding tasks |
-| **GPT-5.6 Luna** | Legacy/fallback only if still offered in this account | Small bounded tasks only; prefer current supported Luna after verifying picker |
-| **Default** | Host-managed routing | Suitable when the client selects a supported model; log actual model when exposed |
+| **GPT-6.2 Astra** | Demanding engineering and analysis | Complex cross-service bugs, architecture, risky migrations, deep security review |
+| **GPT-6.2 Sol** | Default coding and multi-step work | Feature implementation, bug fixes, refactoring, test-driven changes |
+| **GPT-6.1 Sol** | Repeated, long-running work when available | Maintenance, sustained coding workflows, repeated multi-file work |
+| **GPT-6.1 Terra** | Visual reasoning and computer use | Screenshot inspection, visual tool workflows, focused UI debugging |
+| **GPT-6 Luna** | Focused, repeatable, high-volume tasks | Extraction, classification, triage, narrow edits |
+| **GPT-6 Astra / GPT-6 Sol** | Fallbacks when available | Use only after confirming availability in the active picker |
+| **GPT-5.6 Luna** | Legacy fallback if still selectable | Small bounded tasks only; do not make it the default |
 
-The names above are the choices visible in the Product Owner's screenshot. Availability may differ by plan, app version, workspace, and date. GPT-6.2 CLI model IDs require an up-to-date Codex CLI; the current OpenAI help page says Codex CLI 0.166.0+ is required for GPT-6.2 Astra/Sol. Check current docs before scripting model selection.
+The supplied Codex picker also showed the legacy GPT-5.6 Luna choice. Model availability, CLI support, reasoning controls, and usage limits depend on the user's plan and client version. The active picker and official model documentation are authoritative.
 
-## 3. AGS task complexity levels
+## Complexity levels
 
-| Level | Examples | Routing |
+| Level | Task | Routing |
 |---|---|---|
-| **L0 — deterministic** | format, lint, typecheck, build, asset metadata checks, migration diff | No LLM. Run scripts/CI. |
-| **L1 — bounded** | typo, isolated UI tweak, small bug with known cause, simple test, doc update | Claude Sonnet or GPT-6 Luna. Choose the cheapest/fastest that meets acceptance criteria. |
-| **L2 — multi-file** | gameplay feature, inventory, save/load, menu flow, medium refactor | Claude Sonnet or GPT-6.2 Sol / GPT-6.1 Sol. Use one implementer and tests. |
-| **L3 — cross-system / high risk** | auth, economy, multiplayer, architecture, persistence migration, security, difficult debugging | Claude Opus or GPT-6.2 Astra. Require plan, tests, independent review by the other host, and human approval for production risk. |
-| **V — visual inspection** | screenshot comparison, asset audit, desktop-tool operation | GPT-6.1 Terra where available, or a vision-capable host/model. Pixel-art creation itself should use an actual image tool/editor, not a coding model alone. |
+| **L0 — deterministic** | Formatting, lint, typecheck, builds, asset validation, migration diff | No LLM; use scripts and CI |
+| **L1 — bounded** | Small bug, isolated UI change, simple test, documentation | Sonnet, GPT-6 Luna, or Haiku |
+| **L2 — multi-file** | Gameplay feature, inventory, save/load, menu flow, medium refactor | Sonnet or GPT-6.2 Sol; GPT-6.1 Sol for sustained work |
+| **L3 — high-risk** | Architecture, auth, economy, multiplayer, persistence migrations, security, difficult debugging | Opus or GPT-6.2 Astra; independent review by the other host |
+| **V — visual** | Screenshot/visual inspection, desktop app workflow | GPT-6.1 Terra or another available vision-capable model; use an actual art tool for asset creation |
 
-## 4. Cross-host delegation rules
+## Cross-host rules
 
-- One task has one accountable implementer and one owned branch.
-- Never allow Claude and Codex to edit the same files concurrently.
-- For L3 work, one host implements; the other performs an independent review without editing the same branch.
-- Share context through the issue/PR, design doc, changed-file list, and test evidence — not hidden chat memory.
-- The orchestrator must record host, selected model, reasoning effort if visible, task level, and reason for the choice.
-- If the intended model is unavailable, choose a supported fallback and report it.
-- If model usage/price is unknown, do not launch a large batch or loop. Use a small benchmark or ask for approval.
+1. Every task has one accountable implementer and one owned branch.
+2. Never let Claude and Codex edit the same files at the same time.
+3. For L3 tasks, one host implements and the other independently reviews the diff.
+4. Transfer context through the issue, PR, design docs, changed-file list, and test evidence.
+5. Record host, actual model, reasoning effort (if visible), task level, and reason for the routing choice.
+6. If a model is unavailable, use a verified fallback and report the substitution.
+7. Do not spawn subagents for trivial or dependent work. Parallel agents consume additional usage.
 
-## 5. Model selection algorithm
+## Reasoning and cost
 
-1. Classify task L0/L1/L2/L3/V.
-2. Determine if deterministic tools can do the work.
-3. Estimate ambiguity, blast radius, context size, and need for visual/computer-use capability.
-4. Select the lowest-cost model that reliably meets the acceptance criteria.
-5. Increase reasoning effort before escalating model tier if the model is already appropriate and more careful verification is needed.
-6. Escalate to a stronger model when tests fail repeatedly, uncertainty remains material, or cross-system reasoning is required.
-7. Use an independent reviewer for L3 and security-sensitive changes.
-8. Record actual usage and compare cost-to-accepted-output over time.
+- Start with the default/medium reasoning effort for ordinary work.
+- Raise reasoning effort for ambiguous bugs, edge cases, architecture, or security-sensitive tasks.
+- Prefer deterministic scripts over models for formatting, validation, builds, and tests.
+- Benchmark model choices on actual tasks and compare accepted output, latency, and usage.
+- Never launch an unbounded loop or a large paid asset-generation batch without a budget limit.
 
-## 6. Official references
+## Official references
 
-- OpenAI model guide: https://learn.chatgpt.com/docs/models
+- OpenAI models: https://learn.chatgpt.com/docs/models
 - OpenAI model selection: https://developers.openai.com/api/docs/guides/model-selection
-- OpenAI Codex / Work help: https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex
-- Anthropic Claude models: https://platform.claude.com/docs/en/models/overview
-- Claude Code model guidance: https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code
+- Codex custom subagents: https://learn.chatgpt.com/docs/agent-configuration/subagents
+- Codex project instructions: https://learn.chatgpt.com/docs/agent-configuration/agents-md
+- Claude Code subagents: https://code.claude.com/docs/en/sub-agents
+- Claude models: https://docs.anthropic.com/en/docs/about-claude/models/overview

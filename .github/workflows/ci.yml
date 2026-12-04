@@ -1,4 +1,4 @@
-name: AGS repository checks
+name: AGS framework checks
 
 on:
   pull_request:
@@ -8,44 +8,19 @@ on:
 permissions:
   contents: read
 
+# Do not cancel an in-progress validation just because another documentation
+# commit arrives. The previous per-file write pattern caused noisy cancellations.
 concurrency:
-  group: ags-docs-${{ github.ref }}
-  cancel-in-progress: true
+  group: ags-validation-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   validate-framework:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Validate required files and conflict markers
-        shell: bash
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          required = [
-              "README.md", "AGS.md", "AGENTS.md",
-              ".agents/skills/autonomous-game-studio/SKILL.md",
-              "studio/MODEL_ROUTING.md",
-              "studio/TOOL_SELECTION.md",
-              "studio/ASSET_PIPELINE.md",
-              "studio/QA_RELEASE.md",
-              "docs/INTEGRATIONS.md",
-              "prompts/BOOTSTRAP.md",
-          ]
-          missing = [p for p in required if not Path(p).is_file()]
-          if missing:
-              raise SystemExit("Missing required files: " + ", ".join(missing))
-          bad = []
-          for path in Path(".").rglob("*"):
-              if not path.is_file() or any(part in {".git", ".github"} and part != ".github" for part in path.parts):
-                  continue
-              try:
-                  text = path.read_text(encoding="utf-8")
-              except (UnicodeDecodeError, OSError):
-                  continue
-              if any(marker in text for marker in ("<<<<<<< ", ">>>>>>> ", "=======")):
-                  bad.append(str(path))
-          if bad:
-              raise SystemExit("Conflict markers found in: " + ", ".join(bad))
-          print("AGS framework structure checks passed.")
-          PY
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Validate required files and Codex agent configuration
+        run: python scripts/validate_framework.py
