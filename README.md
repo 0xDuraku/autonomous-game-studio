@@ -15,7 +15,7 @@ AGS coordinates **Claude Code / Claude Desktop** and **OpenAI Codex** through sh
 1. Read [AGS Constitution](AGS.md) and [Operating Model](docs/OPERATING_MODEL.md).
 2. Install the shared Skill from `.agents/skills/autonomous-game-studio/SKILL.md`.
 3. Copy [project AGENTS template](templates/AGENTS.project.template.md) into each game repository as `AGENTS.md`.
-4. Follow [Model Routing](studio/MODEL_ROUTING.md) for Claude and Codex.
+4. Follow [Model Routing](studio/MODEL_ROUTING.md) for Claude and Codex, plus [Codex-specific model/subagent setup](docs/CODEX_ROUTING_AND_SUBAGENTS.md).
 5. Follow [Tool Selection](studio/TOOL_SELECTION.md) before choosing sprite, animation, tileset, UI, audio or testing tools.
 6. Connect GitHub, Linear, Supabase and Vercel independently in each host. See [Integrations](docs/INTEGRATIONS.md).
 7. Run [Bootstrap Prompt](prompts/BOOTSTRAP.md) in the game repository. Review the read-only audit before approving modifications.
