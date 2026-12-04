@@ -7,6 +7,8 @@ required = [
     "README.md",
     "AGS.md",
     "AGENTS.md",
+    "CLAUDE.md",
+    "templates/CLAUDE.project.template.md",
     ".agents/skills/autonomous-game-studio/SKILL.md",
     ".claude/skills/autonomous-game-studio/SKILL.md",
     ".codex/config.toml",

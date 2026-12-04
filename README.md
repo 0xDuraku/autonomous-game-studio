@@ -1,6 +1,6 @@
 # Autonomous Game Studio
 
-**v0.1.0-alpha · Open framework for AI-operated game development**
+**Pre-release · Open framework for AI-operated game development**
 
 [Getting started](#start-here) · [Model routing](studio/MODEL_ROUTING.md) · [Asset tools](studio/TOOL_SELECTION.md) · [Documentation](docs/) · [Feedback](https://github.com/0xDuraku/autonomous-game-studio/issues)
 
@@ -10,22 +10,28 @@ AGS brings **Claude Code** and **OpenAI Codex** together under one workflow, wit
 
 ## Start here
 
-This repository is the studio blueprint, not a game project. Add its instructions and Skill to the repository of the game you want to build.
+This repository is the studio blueprint, not a game project. For each game, copy or merge the shared policy folders and use the host-specific project template. Do not overwrite existing project instructions or configuration.
+
+Shared files:
+- `AGS.md`, `studio/`, `docs/`, and `prompts/`
+- The host-specific Skill and agent files below
 
 ### Claude Code
 
-1. Make `.claude/skills/autonomous-game-studio/SKILL.md` and `.claude/agents/` available in your game repository.
-2. Open the game repository in Claude Code.
-3. Run `/autonomous-game-studio` or ask Claude to follow the Skill's bootstrap procedure.
+1. Copy `.claude/skills/autonomous-game-studio/` and `.claude/agents/` into the game repository.
+2. Create the game's root `CLAUDE.md` from [the Claude project template](templates/CLAUDE.project.template.md).
+3. Open the game repository in Claude Code and run `/autonomous-game-studio`.
+
+Claude Code reads `CLAUDE.md`, discovers Skills in `.claude/skills/`, and loads project subagents from `.claude/agents/*.md`.
 
 ### OpenAI Codex
 
-1. Copy `AGENTS.md`, `.agents/skills/autonomous-game-studio/`, and `.codex/` into your game repository.
-2. Open the game repository in Codex.
-3. Codex reads `AGENTS.md`, discovers the Skill, and loads project agents from `.codex/agents/*.toml`.
-4. Start with the prompt in [BOOTSTRAP.md](prompts/BOOTSTRAP.md).
+1. Copy `.agents/skills/autonomous-game-studio/` and `.codex/` into the game repository.
+2. Create the game's root `AGENTS.md` from [the Codex project template](templates/AGENTS.project.template.md).
+3. Copy the shared `AGS.md`, `studio/`, `docs/`, and `prompts/` folders.
+4. Open the game repository in Codex. It reads `AGENTS.md`, discovers Skills in `.agents/skills/`, and loads custom agents from `.codex/agents/*.toml`.
 
-Connect GitHub, Linear, Supabase, and Vercel separately in each host. A connection in one app does not transfer to another.
+Use the templates, not this framework repository's own root `CLAUDE.md` or `AGENTS.md`. Merge existing config carefully. Connect GitHub, Linear, Supabase, and Vercel separately in each host; a connection in one app does not transfer to another.
 
 ## How the studio works
 
