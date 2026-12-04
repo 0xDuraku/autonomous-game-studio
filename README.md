@@ -70,11 +70,11 @@ Codex custom agents have actual per-agent model settings in `.codex/agents/*.tom
 - **GPT-6.2 Sol** — everyday coding and multi-step implementation.
 - **GPT-6.1 Sol** — repeated, long-running coding when available.
 - **GPT-6.1 Terra** — visual reasoning and computer use.
-- **GPT-6 Luna** — focused, repeatable, high-volume tasks.
+- **GPT-6 Luna** — focused, repeatable, high-volume tasks; use high reasoning when explicitly selecting Luna for a subagent.
 - **GPT-6 Astra / GPT-6 Sol** — fallbacks when available.
 - **GPT-5.6 Luna** — legacy option only if it remains in your model picker.
 
-The model picker and plan determine availability. Model settings in Codex subagent TOML files control delegated agents; they do not silently change the parent session's model. See [Model Routing](studio/MODEL_ROUTING.md) and [Codex Subagents](docs/CODEX_ROUTING_AND_SUBAGENTS.md).
+The model picker and plan determine availability. AGS uses GPT-6 Luna for clear triage tasks with high reasoning effort as recommended in the current Codex subagent guidance. Model settings in Codex subagent TOML files control delegated agents; they do not silently change the parent session's model. See [Model Routing](studio/MODEL_ROUTING.md) and [Codex Subagents](docs/CODEX_ROUTING_AND_SUBAGENTS.md).
 
 ## Asset workshop
 
