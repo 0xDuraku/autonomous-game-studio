@@ -7,7 +7,7 @@ Codex project instructions are provided by the game repository's `AGENTS.md`. Th
 2. Put `AGENTS.md` at the game repository root using `templates/AGENTS.project.template.md` as a starting point.
 3. Make the AGS Skill available from `.agents/skills/autonomous-game-studio/` according to the current Codex client documentation.
 4. Connect MCP tools independently inside Codex. Claude's OAuth sessions and MCP connections do not transfer.
-5. Open `studio/MODEL_ROUTING.md` before delegating work.
+5. Open `studio/MODEL_ROUTING.md` and `docs/CODEX_ROUTING_AND_SUBAGENTS.md` before delegating work.
 
 ## Recommended model assignment
 
